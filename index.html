@@ -48,6 +48,23 @@
       </div>
       <button id="goToday" class="ghost">Hoje</button>
     </div>
+    <div id="player" class="player" hidden>
+      <button id="pStart" class="pstart">🎧 Ouvir a leitura do dia</button>
+      <div id="pBox" hidden>
+        <div class="ptop">
+          <button id="pPrev" aria-label="Capítulo anterior">⏮</button>
+          <div id="pTitle" class="ptitle"></div>
+          <button id="pNext" aria-label="Próximo capítulo">⏭</button>
+        </div>
+        <audio id="pAudio" controls preload="none"></audio>
+        <div class="pbot">
+          <label>Velocidade
+            <select id="pRate"><option value="0.85">0,85×</option><option value="1" selected>1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option><option value="1.5">1,5×</option></select>
+          </label>
+        </div>
+      </div>
+      <div id="pAtrib" class="patrib"></div>
+    </div>
     <div id="reader" class="reader"></div>
     <div class="donebar">
       <button id="btnDone" class="done"></button>

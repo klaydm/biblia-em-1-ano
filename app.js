@@ -36,7 +36,7 @@ const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == nu
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 let progresso = LS.get("bia.progresso", {});   // { "12": [timestamp, 1|0] }
 let codigo = LS.get("bia.codigo", null);
-let versao = LS.get("bia.versao", "NAA");
+let versao = LS.get("bia.versao", "NVIPT");
 let fonte = LS.get("bia.fonte", 19);
 let diaAtual = diaDeHoje();
 const feito = d => !!(progresso[d] && progresso[d][1]);
@@ -131,6 +131,7 @@ async function renderLeitura() {
   $("#prevDay").disabled = d <= 1; $("#nextDay").disabled = d >= 365;
   $("#goToday").style.visibility = d === diaDeHoje() ? "hidden" : "visible";
   atualizaBotao();
+  prepararPlayer(segs);
   const R = $("#reader"), tk = ++tokenLeitura;
   if (YVMAP[versao] && CONFIG.YVP_APP_KEY) {
     const ok = await renderYouVersion(R, segs, tk);
@@ -164,6 +165,56 @@ async function renderLeitura() {
     $("#retry").onclick = renderLeitura;
   }
 }
+/* ---------- Áudio (YouVersion Platform) ---------- */
+const langDaVersao = v => { for (const [g, l] of VERSOES) if (l.some(x => x[0] === v)) return g === "Português" ? "pt" : g === "English" ? "en" : "es"; return "pt"; };
+const listasAudio = {};
+async function achaAudio(v) {
+  if (!CONFIG.YVP_APP_KEY || !YVMAP[v]) return null;
+  const lang = langDaVersao(v);
+  listasAudio[lang] = listasAudio[lang] || fetch(`https://api.youversion.com/v1/audio-bibles?language_ranges%5B%5D=${lang}`, { headers: { "X-YVP-App-Key": CONFIG.YVP_APP_KEY } })
+    .then(r => r.ok ? r.json() : Promise.reject()).then(d => d.data).catch(() => { delete listasAudio[lang]; return []; });
+  const l = await listasAudio[lang];
+  const doVid = l.filter(b => (b.bible_ids || []).includes(YVMAP[v]));
+  return doVid.find(b => b.coverage === "full" && !b.dramatized) || doVid.find(b => b.coverage === "full") || doVid[0] || null;
+}
+const P = { fila: [], i: 0, audio: null, gen: 0 };
+async function prepararPlayer(segs) {
+  const box = $("#player"), au = $("#pAudio"); P.gen++;
+  au.pause(); au.removeAttribute("src"); $("#pBox").hidden = true; $("#pStart").hidden = false; box.hidden = true;
+  const gen = P.gen, v = versao;
+  const ab = await achaAudio(v);
+  if (!ab || gen !== P.gen) return;
+  P.audio = ab; P.fila = []; P.i = 0;
+  const nomes = v === "NVIPT" ? {} : await nomesLivros(v);
+  segs.forEach(([l, a, b]) => { for (let c = a; c <= b; c++) P.fila.push({ usfm: USFM[l - 1], c, nome: `${nomes[l] || LIVROS[l - 1]} ${c}` }); });
+  $("#pAtrib").textContent = (ab.copyright || "").trim();
+  box.hidden = false;
+}
+async function tocar(i) {
+  if (i < 0 || i >= P.fila.length) return;
+  const gen = P.gen; P.i = i;
+  const it = P.fila[i], au = $("#pAudio");
+  $("#pTitle").innerHTML = ""; $("#pTitle").append(it.nome, Object.assign(document.createElement("small"), { textContent: `Capítulo ${i + 1} de ${P.fila.length} da leitura de hoje` }));
+  $("#pPrev").disabled = i === 0; $("#pNext").disabled = i === P.fila.length - 1;
+  try {
+    const r = await fetch(`https://api.youversion.com/v1/audio-bibles/${P.audio.id}/books/${it.usfm}/chapters/${it.c}`, { headers: { "X-YVP-App-Key": CONFIG.YVP_APP_KEY } });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json(); if (gen !== P.gen) return;
+    const src = (j.playback_sources.find(s => s.format === "mp3") || j.playback_sources[0]).url;
+    au.src = src; au.playbackRate = +$("#pRate").value;
+    await au.play();
+  } catch (e) { if (gen === P.gen) toast("Não foi possível carregar este áudio"); }
+}
+function iniciaEventosPlayer() {
+  const au = $("#pAudio");
+  $("#pStart").onclick = () => { $("#pStart").hidden = true; $("#pBox").hidden = false; tocar(0); };
+  $("#pPrev").onclick = () => tocar(P.i - 1);
+  $("#pNext").onclick = () => tocar(P.i + 1);
+  au.addEventListener("ended", () => { if (P.i < P.fila.length - 1) tocar(P.i + 1); });
+  au.addEventListener("loadedmetadata", () => { au.playbackRate = +$("#pRate").value; });
+  $("#pRate").onchange = () => { au.playbackRate = +$("#pRate").value; };
+}
+
 /* NVI (Português) via YouVersion Platform — API licenciada pela Biblica */
 // versões servidas pela API licenciada do YouVersion Platform (id da Bíblia lá)
 const YVMAP = { NVIPT: 129, NBV07: 1966, NIV: 111, AMP: 1588, BSB: 3034, NASB: 100, WEB: 206, NVI: 128, LBLA: 89 };
@@ -320,7 +371,7 @@ function init() {
   // versões
   const sel = $("#version");
   sel.innerHTML = VERSOES.map(([g, l]) => `<optgroup label="${g}">${[...l].sort((a, b) => a[1].localeCompare(b[1], "pt", { sensitivity: "base" })).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</optgroup>`).join("");
-  if (![...sel.options].some(o => o.value === versao)) versao = "NAA";
+  if (![...sel.options].some(o => o.value === versao)) versao = "NVIPT";
   sel.value = versao;
   sel.onchange = () => { versao = sel.value; LS.set("bia.versao", versao); renderLeitura(); };
   document.documentElement.style.setProperty("--fs", fonte + "px");
@@ -345,6 +396,7 @@ function init() {
   $("#modal").onclick = e => { if (e.target.id === "modal") fechar(); };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) puxar(true); });
   window.addEventListener("online", () => puxar(true));
+  iniciaEventosPlayer();
   renderTudo(); renderLeitura(); puxar(true);
 }
 init();
