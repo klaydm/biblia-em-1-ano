@@ -132,7 +132,6 @@ async function renderLeitura() {
   $("#goToday").style.visibility = d === diaDeHoje() ? "hidden" : "visible";
   atualizaBotao();
   prepararPlayer(segs);
-  prepararSobre(segs);
   const R = $("#reader"), tk = ++tokenLeitura;
   if (YVMAP[versao] && CONFIG.YVP_APP_KEY) {
     const ok = await renderYouVersion(R, segs, tk);
@@ -166,54 +165,6 @@ async function renderLeitura() {
     $("#retry").onclick = renderLeitura;
   }
 }
-/* ---------- Sobre o livro ---------- */
-const SB = { livros: [], i: 0 };
-function prepararSobre(segs) {
-  const mapa = new Map();
-  segs.forEach(([l, a, b]) => { const r = mapa.get(l) || []; r.push(a === b ? `${a}` : `${a}–${b}`); mapa.set(l, r); });
-  SB.livros = [...mapa].map(([l, caps]) => ({ l, caps: caps.join(", ") }));
-  SB.i = 0;
-  $("#sobre").classList.toggle("um", SB.livros.length === 1);
-  $("#sobre").classList.toggle("fechado", !LS.get("bia.sobreAberto", true));
-  renderSobre();
-}
-function renderSobre() {
-  const box = $("#sobre"), it = SB.livros[SB.i];
-  if (!it || typeof SOBRE === "undefined" || !SOBRE[it.l - 1]) { box.hidden = true; return; }
-  const [autor, epoca, genero, tema, curiosidades] = SOBRE[it.l - 1];
-  box.hidden = false;
-  $("#sNome").textContent = LIVROS[it.l - 1];
-  $("#sPos").textContent = SB.livros.length > 1 ? `Livro ${SB.i + 1} de ${SB.livros.length} · hoje: cap. ${it.caps}` : `Hoje: cap. ${it.caps}`;
-  $("#sPrev").disabled = SB.i === 0; $("#sNext").disabled = SB.i === SB.livros.length - 1;
-  const body = $("#sBody"); body.textContent = "";
-  const dl = document.createElement("dl");
-  [["Autor", autor], ["Época", epoca], ["Gênero", genero]].forEach(([k, v]) => {
-    const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; dl.append(dt, dd);
-  });
-  const tm = document.createElement("p"); tm.className = "tema"; tm.textContent = tema;
-  const h = document.createElement("h4"); h.textContent = "Curiosidades";
-  const ul = document.createElement("ul");
-  curiosidades.forEach(c => { const li = document.createElement("li"); li.textContent = c; ul.appendChild(li); });
-  const h2 = document.createElement("h4"); h2.textContent = "Tema central";
-  body.append(dl, h2, tm, h, ul);
-  const dots = $("#sDots"); dots.textContent = "";
-  SB.livros.forEach((_, k) => { const d = document.createElement("i"); if (k === SB.i) d.className = "on"; dots.appendChild(d); });
-}
-function iniciaEventosSobre() {
-  $("#sPrev").onclick = () => { if (SB.i > 0) { SB.i--; renderSobre(); } };
-  $("#sNext").onclick = () => { if (SB.i < SB.livros.length - 1) { SB.i++; renderSobre(); } };
-  $("#sToggle").onclick = () => {
-    const f = $("#sobre").classList.toggle("fechado");
-    $("#sToggle").setAttribute("aria-expanded", String(!f)); LS.set("bia.sobreAberto", !f);
-  };
-  let x0 = null; const el = $("#sobre");
-  el.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
-  el.addEventListener("touchend", e => {
-    if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
-    if (Math.abs(dx) > 60) (dx < 0 ? $("#sNext") : $("#sPrev")).click();
-  });
-}
-
 /* ---------- Áudio (YouVersion Platform) ---------- */
 const langDaVersao = v => { for (const [g, l] of VERSOES) if (l.some(x => x[0] === v)) return g === "Português" ? "pt" : g === "English" ? "en" : "es"; return "pt"; };
 const listasAudio = {};
@@ -446,7 +397,6 @@ function init() {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) puxar(true); });
   window.addEventListener("online", () => puxar(true));
   iniciaEventosPlayer();
-  iniciaEventosSobre();
   renderTudo(); renderLeitura(); puxar(true);
 }
 init();

@@ -54,29 +54,6 @@ main{max-width:760px;margin:0 auto;padding:14px 14px 90px}
 .done.is{background:var(--oliva);box-shadow:0 6px 18px rgba(120,96,0,.3)}
 body.no-done .donebar{display:none}
 
-/* Sobre o livro */
-.sobre{background:var(--papel);border:1px solid var(--linha);border-radius:16px;margin-bottom:12px;overflow:hidden}
-.sh{display:flex;align-items:stretch;gap:6px;padding:8px;background:var(--creme)}
-.sh>button{border:0;background:none}
-.sh>#sPrev,.sh>#sNext{width:44px;border-radius:12px;border:1px solid var(--linha);background:var(--papel);font-size:26px;line-height:1;color:var(--laranja-esc)}
-.sh>#sPrev:disabled,.sh>#sNext:disabled{opacity:.3}
-.sobre.um #sPrev,.sobre.um #sNext,.sobre.um .sdots{display:none}
-.snome{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:center;min-width:0;padding:2px 4px}
-.snome small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--oliva)}
-.snome b{font-family:Oswald,sans-serif;font-size:22px;font-weight:600;line-height:1.15;color:var(--marrom)}
-.sbody{padding:14px 16px 6px;font-size:14px}
-.sobre.fechado .sbody,.sobre.fechado .sdots{display:none}
-.sbody dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px}
-.sbody dt{font-weight:700;color:var(--laranja-esc)}
-.sbody dd{margin:0}
-.sbody h4{margin:10px 0 4px;font-family:Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase;font-size:14px;color:var(--oliva)}
-.sbody ul{margin:0 0 8px;padding-left:18px}
-.sbody li{margin:4px 0}
-.sbody .tema{margin:0 0 6px}
-.sdots{display:flex;justify-content:center;gap:6px;padding:4px 0 12px}
-.sdots i{width:8px;height:8px;border-radius:50%;background:var(--linha)}
-.sdots i.on{background:var(--laranja)}
-
 /* Player de áudio */
 .player{background:var(--papel);border:1px solid var(--linha);border-radius:16px;padding:12px;margin-bottom:12px}
 .pstart{width:100%;border:0;border-radius:12px;padding:13px;background:var(--marrom);color:#fff;font-family:Oswald,sans-serif;font-size:17px;letter-spacing:.05em;text-transform:uppercase}
