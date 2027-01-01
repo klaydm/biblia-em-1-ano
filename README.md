@@ -16,5 +16,5 @@ Para sincronizar entre aparelhos (Supabase, plano gratuito serve):
 
 ## Conteúdo
 - `data.js`: as 365 leituras do PDF (1/jan a 31/dez de 2027; todos os 1.189 capítulos conferidos).
-- Textos bíblicos: API pública bolls.life, buscados na hora (não ficam hospedados no repositório).
+- Textos bíblicos: NVI (PT/ES), NIV, NASB, AMP, BSB, WEB, LBLA e Nova Bíblia Viva vêm da API licenciada do YouVersion Platform (chave `YVP_APP_KEY` em `config.js`); as demais versões vêm da API pública bolls.life. Nada fica hospedado no repositório.
 - Cores do PDF: laranja `#E2621F`, marrom `#401800`, oliva `#786000`, creme `#F6E6D4`.

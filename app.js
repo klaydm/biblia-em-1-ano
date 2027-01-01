@@ -8,9 +8,9 @@ const DIAS_MES = [31,28,31,30,31,30,31,31,30,31,30,31];
 
 /* Versões disponíveis (API bolls.life) */
 const VERSOES = [
-  ["Português", [["NAA","NAA — Nova Almeida Atualizada"],["NVT","NVT — Nova Versão Transformadora"],["NVIPT","NVI — Nova Versão Internacional (abre no BibleGateway)"],["NTLH","NTLH — Nova Tradução na Linguagem de Hoje"],["ARA","ARA — Almeida Revista e Atualizada"],["ARC09","ARC — Almeida Revista e Corrigida"],["ACF11","ACF — Almeida Corrigida Fiel"],["KJA","KJA — King James Atualizada"],["VFL","VFL — Versão Fácil de Ler"],["ALM21","Almeida Século 21"],["TB10","Tradução Brasileira"],["NBV07","Nova Bíblia Viva"],["CNBB","Bíblia CNBB"],["MENS","A Mensagem"]]],
-  ["English", [["NIV","NIV — New International Version (opens BibleGateway)"],["ESV","ESV — English Standard Version"],["KJV","KJV — King James Version"],["NKJV","NKJV — New King James Version"],["NLT","NLT — New Living Translation"],["NASB","NASB — New American Standard"],["CSB17","CSB — Christian Standard Bible"],["AMP","AMP — Amplified Bible"],["WEB","WEB — World English Bible"],["BSB","BSB — Berean Standard Bible"],["MSG","The Message"]]],
-  ["Español", [["RV1960","RV1960 — Reina-Valera 1960"],["NVI","NVI — Nueva Versión Internacional (abre BibleGateway)"],["NTV","NTV — Nueva Traducción Viviente"],["LBLA","LBLA — La Biblia de las Américas"],["RV2004","RVG — Reina Valera Gómez"],["PDT","PDT — Palabra de Dios para Todos"],["BTX3","BTX — La Biblia Textual"]]]
+  ["Português", [["NAA","NAA — Nova Almeida Atualizada"],["NVT","NVT — Nova Versão Transformadora"],["NVIPT","NVI — Nova Versão Internacional"],["NTLH","NTLH — Nova Tradução na Linguagem de Hoje"],["ARA","ARA — Almeida Revista e Atualizada"],["ARC09","ARC — Almeida Revista e Corrigida"],["ACF11","ACF — Almeida Corrigida Fiel"],["KJA","KJA — King James Atualizada"],["VFL","VFL — Versão Fácil de Ler"],["ALM21","Almeida Século 21"],["TB10","Tradução Brasileira"],["NBV07","Nova Bíblia Viva"],["CNBB","Bíblia CNBB"],["MENS","A Mensagem"]]],
+  ["English", [["NIV","NIV — New International Version"],["ESV","ESV — English Standard Version"],["KJV","KJV — King James Version"],["NKJV","NKJV — New King James Version"],["NLT","NLT — New Living Translation"],["NASB","NASB — New American Standard"],["CSB17","CSB — Christian Standard Bible"],["AMP","AMP — Amplified Bible"],["WEB","WEB — World English Bible"],["BSB","BSB — Berean Standard Bible"],["MSG","The Message"]]],
+  ["Español", [["RV1960","RV1960 — Reina-Valera 1960"],["NVI","NVI — Nueva Versión Internacional"],["NTV","NTV — Nueva Traducción Viviente"],["LBLA","LBLA — La Biblia de las Américas"],["RV2004","RVG — Reina Valera Gómez"],["PDT","PDT — Palabra de Dios para Todos"],["BTX3","BTX — La Biblia Textual"]]]
 ];
 
 /* Versões cujo texto a editora (Biblica) não permite exibir aqui: abrimos no BibleGateway */
@@ -132,6 +132,10 @@ async function renderLeitura() {
   $("#goToday").style.visibility = d === diaDeHoje() ? "hidden" : "visible";
   atualizaBotao();
   const R = $("#reader"), tk = ++tokenLeitura;
+  if (YVMAP[versao] && CONFIG.YVP_APP_KEY) {
+    const ok = await renderYouVersion(R, segs, tk);
+    if (ok || tk !== tokenLeitura) return;
+  }
   if (EXTERNAS[versao]) return renderExterna(R, segs, tk);
   R.innerHTML = '<div class="msg">Carregando…</div>';
   try {
@@ -159,6 +163,58 @@ async function renderLeitura() {
     R.innerHTML = '<div class="msg">Não foi possível carregar o texto agora.<br>Verifique sua conexão ou escolha outra versão.<br><br><button class="ghost" id="retry">Tentar de novo</button></div>';
     $("#retry").onclick = renderLeitura;
   }
+}
+/* NVI (Português) via YouVersion Platform — API licenciada pela Biblica */
+// versões servidas pela API licenciada do YouVersion Platform (id da Bíblia lá)
+const YVMAP = { NVIPT: 129, NBV07: 1966, NIV: 111, AMP: 1588, BSB: 3034, NASB: 100, WEB: 206, NVI: 128, LBLA: 89 };
+const USFM = "GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV".split(" ");
+async function yv(path, html) {
+  let erro;
+  for (let t = 0; t < 4; t++) {
+    try {
+      const r = await fetch("https://api.youversion.com/v1" + path + (html ? "?format=html" : ""), { headers: { "X-YVP-App-Key": CONFIG.YVP_APP_KEY } });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } catch (e) { erro = e; await new Promise(ok => setTimeout(ok, 800 * (t + 1))); }
+  }
+  throw erro;
+}
+function yvEstilos() {
+  [["bible", "https://cdn.youversion.com/platform/1/bible.css"],
+   ["font", "https://api.youversion.com/v1/fonts/1/stylesheet?app_key=" + encodeURIComponent(CONFIG.YVP_APP_KEY)]].forEach(([k, href]) => {
+    if (document.querySelector(`[data-yv-stylesheet="${k}"]`)) return;
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.dataset.yvStylesheet = k; document.head.append(l);
+  });
+}
+async function renderYouVersion(R, segs, tk) {
+  const vid = YVMAP[versao];
+  try {
+    yvEstilos();
+    const nomes = versao === "NVIPT" ? {} : await nomesLivros(versao);
+    const meta = await buscarYV("/bibles/" + vid);
+    const atrib = (meta.copyright || "").trim() || (meta.promotional_content || "").trim();
+    if (!atrib) throw new Error("sem atribuição");
+    const frag = document.createDocumentFragment();
+    for (const [livro, a, b] of segs) for (let c = a; c <= b; c++) {
+      const j = await buscarYV(`/bibles/${vid}/passages/${USFM[livro - 1]}.${c}`, true);
+      if (tk !== tokenLeitura) return true;
+      const s = document.createElement("section");
+      const h = document.createElement("h2"); h.textContent = `${nomes[livro] || LIVROS[livro - 1]} ${c}`; s.appendChild(h);
+      const art = document.createElement("article"); art.setAttribute("data-yv-sdk", ""); art.setAttribute("data-slot", "yv-bible-renderer");
+      art.innerHTML = j.content; s.appendChild(art); frag.appendChild(s);
+      await new Promise(ok => setTimeout(ok, 150));
+    }
+    const p = document.createElement("p"); p.className = "atrib"; p.textContent = atrib; frag.appendChild(p);
+    R.innerHTML = ""; R.appendChild(frag);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+const cacheYV = new Map();
+async function buscarYV(path, html) {
+  const k = path + (html ? "#h" : ""); if (cacheYV.has(k)) return cacheYV.get(k);
+  const j = await yv(path, html); cacheYV.set(k, j); return j;
 }
 async function renderExterna(R, segs, tk) {
   const nomes = versao === "NVIPT" ? {} : await nomesLivros(versao);
