@@ -8,10 +8,13 @@ const DIAS_MES = [31,28,31,30,31,30,31,31,30,31,30,31];
 
 /* Versões disponíveis (API bolls.life) */
 const VERSOES = [
-  ["Português", [["NAA","NAA — Nova Almeida Atualizada"],["NVT","NVT — Nova Versão Transformadora"],["NVIPT","NVI — Nova Versão Internacional"],["NTLH","NTLH — Nova Tradução na Linguagem de Hoje"],["ARA","ARA — Almeida Revista e Atualizada"],["ARC09","ARC — Almeida Revista e Corrigida"],["ACF11","ACF — Almeida Corrigida Fiel"],["KJA","KJA — King James Atualizada"],["VFL","VFL — Versão Fácil de Ler"],["ALM21","Almeida Século 21"],["TB10","Tradução Brasileira"],["NBV07","Nova Bíblia Viva"],["CNBB","Bíblia CNBB"],["MENS","A Mensagem"]]],
-  ["English", [["NIV","NIV — New International Version"],["ESV","ESV — English Standard Version"],["KJV","KJV — King James Version"],["NKJV","NKJV — New King James Version"],["NLT","NLT — New Living Translation"],["NASB","NASB — New American Standard"],["CSB17","CSB — Christian Standard Bible"],["AMP","AMP — Amplified Bible"],["WEB","WEB — World English Bible"],["BSB","BSB — Berean Standard Bible"],["MSG","The Message"]]],
-  ["Español", [["RV1960","RV1960 — Reina-Valera 1960"],["NVI","NVI — Nueva Versión Internacional"],["NTV","NTV — Nueva Traducción Viviente"],["LBLA","LBLA — La Biblia de las Américas"],["RV2004","RVG — Reina Valera Gómez"],["PDT","PDT — Palabra de Dios para Todos"],["BTX3","BTX — La Biblia Textual"]]]
+  ["Português", [["NAA","NAA — Nova Almeida Atualizada"],["NVT","NVT — Nova Versão Transformadora"],["NVIPT","NVI — Nova Versão Internacional (abre no BibleGateway)"],["NTLH","NTLH — Nova Tradução na Linguagem de Hoje"],["ARA","ARA — Almeida Revista e Atualizada"],["ARC09","ARC — Almeida Revista e Corrigida"],["ACF11","ACF — Almeida Corrigida Fiel"],["KJA","KJA — King James Atualizada"],["VFL","VFL — Versão Fácil de Ler"],["ALM21","Almeida Século 21"],["TB10","Tradução Brasileira"],["NBV07","Nova Bíblia Viva"],["CNBB","Bíblia CNBB"],["MENS","A Mensagem"]]],
+  ["English", [["NIV","NIV — New International Version (opens BibleGateway)"],["ESV","ESV — English Standard Version"],["KJV","KJV — King James Version"],["NKJV","NKJV — New King James Version"],["NLT","NLT — New Living Translation"],["NASB","NASB — New American Standard"],["CSB17","CSB — Christian Standard Bible"],["AMP","AMP — Amplified Bible"],["WEB","WEB — World English Bible"],["BSB","BSB — Berean Standard Bible"],["MSG","The Message"]]],
+  ["Español", [["RV1960","RV1960 — Reina-Valera 1960"],["NVI","NVI — Nueva Versión Internacional (abre BibleGateway)"],["NTV","NTV — Nueva Traducción Viviente"],["LBLA","LBLA — La Biblia de las Américas"],["RV2004","RVG — Reina Valera Gómez"],["PDT","PDT — Palabra de Dios para Todos"],["BTX3","BTX — La Biblia Textual"]]]
 ];
+
+/* Versões cujo texto a editora (Biblica) não permite exibir aqui: abrimos no BibleGateway */
+const EXTERNAS = { NVIPT: "NVI-PT", NIV: "NIV", NVI: "NVI" };
 
 /* ---------- Datas ---------- */
 const pad = n => String(n).padStart(2, "0");
@@ -100,12 +103,12 @@ const cache = new Map();
 async function buscar(url) {
   if (cache.has(url)) return cache.get(url);
   let erro;
-  for (let t = 0; t < 3; t++) {
+  for (let t = 0; t < 5; t++) {
     try {
       const r = await fetch(url);
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json(); cache.set(url, j); return j;
-    } catch (e) { erro = e; await new Promise(ok => setTimeout(ok, 600 * (t + 1))); }
+    } catch (e) { erro = e; await new Promise(ok => setTimeout(ok, 1000 * (t + 1))); }
   }
   throw erro;
 }
@@ -129,6 +132,7 @@ async function renderLeitura() {
   $("#goToday").style.visibility = d === diaDeHoje() ? "hidden" : "visible";
   atualizaBotao();
   const R = $("#reader"), tk = ++tokenLeitura;
+  if (EXTERNAS[versao]) return renderExterna(R, segs, tk);
   R.innerHTML = '<div class="msg">Carregando…</div>';
   try {
     const nomes = await nomesLivros(versao);
@@ -136,6 +140,7 @@ async function renderLeitura() {
     for (const [livro, a, b] of segs) {
       for (let c = a; c <= b; c++) {
         const vs = await buscar(`https://bolls.life/get-text/${versao}/${livro}/${c}/`);
+        await new Promise(ok => setTimeout(ok, 150));
         if (tk !== tokenLeitura) return;
         const s = document.createElement("section");
         const h = document.createElement("h2"); h.textContent = `${nomes[livro] || LIVROS[livro - 1]} ${c}`; s.appendChild(h);
@@ -154,6 +159,22 @@ async function renderLeitura() {
     R.innerHTML = '<div class="msg">Não foi possível carregar o texto agora.<br>Verifique sua conexão ou escolha outra versão.<br><br><button class="ghost" id="retry">Tentar de novo</button></div>';
     $("#retry").onclick = renderLeitura;
   }
+}
+async function renderExterna(R, segs, tk) {
+  const nomes = versao === "NVIPT" ? {} : await nomesLivros(versao);
+  if (tk !== tokenLeitura) return;
+  const busca = segs.map(([l, a, b]) => {
+    const n = nomes[l] || LIVROS[l - 1];
+    return a === b ? `${n} ${a}` : `${n} ${a}-${b}`;
+  }).join("; ");
+  const url = `https://www.biblegateway.com/passage/?search=${encodeURIComponent(busca)}&version=${EXTERNAS[versao]}`;
+  R.innerHTML = "";
+  const box = document.createElement("div"); box.className = "msg";
+  const p = document.createElement("p");
+  p.textContent = "O texto desta versão não pode ser exibido aqui por restrição da editora (Biblica). A leitura de hoje abre no BibleGateway, em outra aba — depois volte para marcar o dia como lido.";
+  const a = document.createElement("a"); a.className = "btn ext"; a.target = "_blank"; a.rel = "noopener"; a.href = url;
+  a.textContent = `Ler ${busca} (${EXTERNAS[versao]})`;
+  box.append(p, a); R.appendChild(box);
 }
 function atualizaBotao() {
   const b = $("#btnDone"), f = feito(diaAtual);

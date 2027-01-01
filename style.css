@@ -100,3 +100,5 @@ body.no-done .donebar{display:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--marrom);color:#fff;padding:10px 16px;border-radius:999px;z-index:60;font-size:14px;max-width:90vw}
 footer{text-align:center;font-size:12px;color:var(--oliva);padding:0 16px 110px}
 footer a{color:var(--laranja-esc)}
+
+.btn.ext{display:block;text-decoration:none;text-align:center;margin:16px auto 0;max-width:420px;padding:14px;border-radius:12px;background:var(--laranja);color:#fff;font-weight:700}
